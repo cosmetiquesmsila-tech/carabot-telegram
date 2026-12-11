@@ -1,1 +1,34 @@
 
+import os
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, ContextTypes
+
+TOKEN = os.environ.get("BOT_TOKEN")
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    keyboard = [
+        [InlineKeyboardButton("🛍️ شوفي المنتجات", callback_data="products")],
+        [InlineKeyboardButton("📍 وين المحل؟", callback_data="location")],
+        [InlineKeyboardButton("📞 تواصلي معانا", callback_data="contact")],
+    ]
+    await update.message.reply_text("مرحبا بيك في متجرنا ❤️\n\nواش تحبي تشوفي؟", reply_markup=InlineKeyboardMarkup(keyboard))
+
+async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    if query.data == "products":
+        await query.edit_message_text("منتجاتنا:\n\n1. كريم ترطيب - 1500 دج\n2. سيروم فيتامين C - 2500 دج\n3. ماسك للوجه - 1200 دج\n\nللطلب ابعثيلنا رسالة ❤️")
+    elif query.data == "location":
+        await query.edit_message_text("المحل تاعنا في المسيلة 📍\n\nابعثيلنا و نبعثولك الموقع بالضبط")
+    elif query.data == "contact":
+        await query.edit_message_text("تواصلي معانا هنا 👇\n@carabot12_bot")
+
+def main():
+    app = ApplicationBuilder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CallbackQueryHandler(button))
+    print("Bot is running...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
