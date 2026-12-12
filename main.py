@@ -1,9 +1,10 @@
 import os
 import asyncio
 import threading
+import urllib.parse
 from flask import Flask
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 
 app = Flask(__name__)
 @app.route('/')
@@ -16,22 +17,14 @@ def run_web():
 TOKEN = os.environ.get("BOT_TOKEN")
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    keyboard = [
-        [InlineKeyboardButton("🛍️ شوفي المنتجات", callback_data="products")],
-        [InlineKeyboardButton("📍 وين المحل؟", callback_data="location")],
-        [InlineKeyboardButton("📞 تواصلي معانا", callback_data="contact")],
-    ]
-    await update.message.reply_text("مرحبا بيك في متجرنا ❤️\n\nواش تحبي تشوفي؟", reply_markup=InlineKeyboardMarkup(keyboard))
+    await update.message.reply_text("مرحبا بيك ❤️\n\nابعثيلي واش تحبي نرسملك، مثلا:\nبنت لابسة قفطان جزائري\nقطة صغيرة\nلوغو لمحل مكياج")
 
-async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    await query.answer()
-    if query.data == "products":
-        await query.edit_message_text("منتجاتنا:\n\n1. كريم ترطيب - 1500 دج\n2. سيروم فيتامين C - 2500 دج\n3. ماسك للوجه - 1200 دج\n\nللطلب ابعثيلنا رسالة ❤️")
-    elif query.data == "location":
-        await query.edit_message_text("المحل تاعنا في المسيلة 📍\n\nابعثيلنا و نبعثولك الموقع بالضبط")
-    elif query.data == "contact":
-        await query.edit_message_text("تواصلي معانا هنا 👇\n@carabot12_bot")
+async def generate(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text
+    await update.message.reply_text("راني نرسم في: " + text + " ... استناي شوية 🎨")
+    prompt = urllib.parse.quote(text)
+    url = f"https://image.pollinations.ai/prompt/{prompt}?width=1024&height=1024&nologo=true"
+    await update.message.reply_photo(photo=url, caption="هاهي صورتك ❤️\n" + text)
 
 def main():
     threading.Thread(target=run_web, daemon=True).start()
@@ -39,7 +32,7 @@ def main():
     asyncio.set_event_loop(loop)
     app_bot = ApplicationBuilder().token(TOKEN).build()
     app_bot.add_handler(CommandHandler("start", start))
-    app_bot.add_handler(CallbackQueryHandler(button))
+    app_bot.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, generate))
     print("Bot is running...")
     app_bot.run_polling()
 
